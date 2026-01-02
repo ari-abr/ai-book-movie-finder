@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rare Book & Movie Finder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #262425;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, system-ui;
+            color: #212842;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container {
+            background: #F0EDE5;
+            border-radius: 16px;
+            box-shadow: 0 12px 40px rgba(2,6,23,0.6);
+            padding: 40px 36px;
+            max-width: 960px;
+            width: 100%;
+            animation: slideIn 0.6s ease-out;
+            border: 1px solid rgba(33,40,66,0.06);
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        h1 {
+            color: #262425;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #262425 0%, #262425 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            color: #212842;
+            margin-bottom: 30px;
+            font-size: 1rem;
+            font-weight: 300;
+            opacity: 0.8;
+        }
+        
+        #agentForm {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 140px;
+            padding: 16px;
+            border: 2px solid #262425;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 1rem;
+            resize: vertical;
+            transition: all 0.3s ease;
+            color: #262425;
+            background: #F0EDE5;
+        }
+
+        /* Suggestion chips under the prompt */
+        .suggestions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+            margin-bottom: 10px;
+        }
+
+        .suggestion-chip {
+            background: linear-gradient(180deg,#ffffff,#F0EDE5);
+            color: #262425;
+            border: 1px solid rgba(38,36,37,0.12);
+            padding: 8px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 800;
+            transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+            box-shadow: 0 6px 18px rgba(38,36,37,0.06);
+        }
+
+        .suggestion-chip:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(38,36,37,0.10);
+            background: linear-gradient(180deg,#fafafa,#F0EDE5);
+        }
+
+        .suggestion-chip:focus {
+            outline: 2px solid rgba(38,36,37,0.14);
+            outline-offset: 2px;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #262425;
+            box-shadow: 0 0 0 4px rgba(38, 36, 37, 0.08);
+        }
+        
+        textarea::placeholder {
+            color: #262425;
+            opacity: 0.6;
+        }
+        
+        /* Primary button (dark bg, light text) */
+        button {
+            padding: 12px 28px;
+            background: linear-gradient(135deg, #262425 0%, #262425 100%);
+            color: #F0EDE5;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform .18s ease, box-shadow .18s ease;
+            box-shadow: 0 6px 20px rgba(38,36,37,0.45);
+        }
+
+        /* Secondary (light bg, dark text) - use when needed with class .secondary */
+        button.secondary {
+            background: #F0EDE5;
+            color: #262425;
+            border: 1px solid rgba(33,40,66,0.06);
+            box-shadow: 0 4px 12px rgba(2,6,23,0.06);
+            font-weight: 700;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(38,36,37,0.38);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        #response {
+            margin-top: 30px;
+            padding: 24px;
+            border-radius: 12px;
+            display: none;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            background: #F0EDE5;
+            border-left: 4px solid #262425;
+            line-height: 1.6;
+            color: #262425;
+            font-size: 0.95rem;
+            animation: fadeIn 0.4s ease;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        
+        #response.error {
+            border-left-color: #c92a2a;
+            background: #ffe5e5;
+            color: #c92a2a;
+        }
+        
+        #response a {
+            color: #262425;
+            text-decoration: none;
+            font-weight: 600;
+            border-bottom: 2px solid #212842;
+            transition: all 0.3s ease;
+        }
+        
+        #response a:hover {
+            color: #262425;
+            border-bottom-color: #262425;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #262425;
+            border-radius: 50%;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+        
+        #response.success {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            padding: 0;
+            border: none;
+            background: transparent;
+            white-space: normal;
+        }
+        
+        .book-card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(240,237,229,0.95));
+            border: 1px solid rgba(38,36,37,0.08);
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 10px 30px rgba(2,6,23,0.24);
+            transition: transform .18s ease, box-shadow .18s ease;
+            min-height: 120px;
+        }
+        
+        .book-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(38,36,37,0.22);
+            border-color: #262425;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .book-card h3 {
+            color: #262425;
+            font-size: 1.15rem;
+            margin-bottom: 6px;
+            line-height: 1.25;
+            font-weight: 800;
+        }
+        
+        .book-card p {
+            color: #262425;
+            font-size: 0.9rem;
+            margin: 8px 0;
+            line-height: 1.5;
+        }
+        
+        .book-description {
+            margin: 12px 0;
+            color: #262425;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .book-description-item {
+            margin: 6px 0;
+            padding-left: 0;
+        }
+        
+        .book-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+            font-size: 0.85rem;
+        }
+        
+        .book-meta span {
+            background: #262425;
+            color: #F0EDE5;
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(38,36,37,0.12);
+            font-weight: 700;
+        }
+        
+        .book-link {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #262425 0%, #262425 100%);
+            color: #F0EDE5 !important;
+            -webkit-text-fill-color: #F0EDE5 !important;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            transition: transform .12s ease, box-shadow .12s ease;
+            border: none;
+            box-shadow: 0 8px 20px rgba(38,36,37,0.18);
+        }
+
+        .book-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(38,36,37,0.18);
+            filter: brightness(1.04);
+        }
+
+        .book-link:focus {
+            outline: 3px solid rgba(240, 237, 229, 0.6);
+            outline-offset: 3px;
+        }
+        
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-top: 18px;
+            margin-bottom: 10px;
+        }
+
+        .tab {
+            background: #F0EDE5;
+            color: #262425;
+            border: 1px solid rgba(38,36,37,0.06);
+            padding: 8px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 800;
+            transition: transform .12s ease, box-shadow .12s ease;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #262425 0%, #262425 100%);
+            color: #F0EDE5;
+            box-shadow: 0 10px 24px rgba(38,36,37,0.22);
+            transform: translateY(-3px);
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 30px 20px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            button {
+                font-size: 1rem;
+                padding: 12px 24px;
+            }
+            
+            #response.success {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Rare Book & Movie Finder</h1>
+        <p class="subtitle">Discover rare media with AI-powered search to feel more cultured.</p>        
+        <form id="agentForm">
+            <textarea id="prompt" placeholder="What rare book or movie are you looking for? Describe it..." required></textarea>
+            <button type="submit">Search Now</button>
+        </form>
+        <!-- Prompt suggestion chips (static markup so they are always visible) -->
+        <div class="suggestions" id="promptSuggestions">
+            <button type="button" class="suggestion-chip" onclick="insertSuggestion('Action and adventure')">Action and Adventure</button>
+            <button type="button" class="suggestion-chip" onclick="insertSuggestion('Fantasy')">Fantasy</button>
+            <button type="button" class="suggestion-chip" onclick="insertSuggestion('Romance')">Romance</button>
+            <button type="button" class="suggestion-chip" onclick="insertSuggestion('AI taking over')">AI Taking Over</button>
+            <button type="button" class="suggestion-chip" onclick="insertSuggestion('East European winter depression')">East European Winter Depression</button>
+        </div>
+        <p class="subtitle">Results may take a few seconds to load...</p>
+        <div class="tabs" id="resultTabs">
+            <button class="tab active" data-target="books">Books</button>
+            <button class="tab" data-target="movies">Movies</button>
+        </div>
+
+        <div id="response"></div>
+    </div>
+    
+    <script>
+        const form = document.getElementById('agentForm');
+        const promptInput = document.getElementById('prompt');
+        const responseDiv = document.getElementById('response');
+        const submitButton = form.querySelector('button');
+
+        function insertSuggestion(s) {
+            // Replace the prompt content with the suggestion (do not append)
+            promptInput.value = s;
+            promptInput.focus();
+        }
+
+        function parseNumberedItems(text) {
+            // Enhanced parsing: handles numbered lists, bullets, and loose blocks
+            const items = [];
+            if (!text || !text.trim()) return items;
+
+            // Normalize CRLF
+            text = text.replace(/\r\n/g, '\n');
+
+            // If clearly numbered, split by numbers
+            if (/\n?\s*\d+\./.test(text)) {
+                const matches = text.split(/\n(?=\d+\.)/);
+                for (const match of matches) {
+                    const it = {};
+                    const titleMatch = match.match(/^\d+\.\s*(?:"([^"]+)"|'([^']+)'|([^\n\-–—:]+))/);
+                    it.title = titleMatch ? (titleMatch[1] || titleMatch[2] || titleMatch[3]).trim() : null;
+                    const lines = match.split('\n');
+                    const rest = lines.slice(1).join('\n').trim();
+                    it.description = rest;
+                    const ratingMatch = match.match(/(?:Rating|Average Rating|Rating:)[\s:]*([\d.]+)/i);
+                    it.rating = ratingMatch ? ratingMatch[1] : 'N/A';
+                    const yearMatch = match.match(/(?:Year|Published|Year Published|Released)[\s:]*(\d{4})/i);
+                    it.year = yearMatch ? yearMatch[1] : 'N/A';
+                    const genreMatch = match.match(/(?:Genre|Genres)[\s:]*([^\n]+)/i);
+                    it.genre = genreMatch ? genreMatch[1].trim() : 'N/A';
+                    const linkMatch = match.match(/(https?:\/\/[^\s\)]+)/);
+                    it.link = linkMatch ? linkMatch[1] : null;
+                    // If no title, try first line of description
+                    if (!it.title && rest) {
+                        const firstLine = rest.split('\n')[0].trim();
+                        // If first line is short, treat it as title and shift description
+                        if (firstLine.length < 120) {
+                            it.title = firstLine;
+                            it.description = rest.split('\n').slice(1).join('\n').trim();
+                        }
+                    }
+                    if (!it.title && !it.description) continue;
+                    items.push(it);
+                }
+                return items;
+            }
+
+            // If bullets
+            if (/^\s*[-•*]\s+/m.test(text)) {
+                const parts = text.split(/\n(?=\s*[-•*]\s+)/);
+                for (const p of parts) {
+                    const it = {};
+                    const cleaned = p.replace(/^\s*[-•*]\s+/, '').trim();
+                    const firstLine = cleaned.split('\n')[0].trim();
+                    // treat first line as title
+                    it.title = firstLine;
+                    it.description = cleaned.split('\n').slice(1).join('\n').trim();
+                    const linkMatch = cleaned.match(/(https?:\/\/[^\s\)]+)/);
+                    it.link = linkMatch ? linkMatch[1] : null;
+                    items.push(it);
+                }
+                return items;
+            }
+
+            // Fallback: split by double newline or single newline if necessary
+            const blocks = text.split(/\n\s*\n/).filter(b => b.trim());
+            const useBlocks = blocks.length > 1 ? blocks : text.split(/\n(?=\S)/).filter(b => b.trim());
+            for (const b of useBlocks) {
+                const it = {};
+                const firstLine = b.split('\n')[0].trim();
+                it.title = firstLine.length < 120 ? firstLine : null;
+                it.description = b.split('\n').slice(1).join('\n').trim() || (it.title ? '' : b.trim());
+                const linkMatch = b.match(/(https?:\/\/[^\s\)]+)/);
+                it.link = linkMatch ? linkMatch[1] : null;
+                items.push(it);
+            }
+            return items;
+        }
+
+        function splitResponseSections(text) {
+            const sections = { books: '', movies: '' };
+            if (!text || !text.trim()) return sections;
+            const booksIdx = text.search(/books?:/i);
+            const moviesIdx = text.search(/movies?:/i);
+            if (booksIdx !== -1 && moviesIdx !== -1) {
+                if (booksIdx < moviesIdx) {
+                    sections.books = text.slice(booksIdx, moviesIdx);
+                    sections.movies = text.slice(moviesIdx);
+                } else {
+                    sections.movies = text.slice(moviesIdx, booksIdx);
+                    sections.books = text.slice(booksIdx);
+                }
+            } else if (/movies?:/i.test(text) && !/books?:/i.test(text)) {
+                sections.movies = text;
+            } else if (/books?:/i.test(text) && !/movies?:/i.test(text)) {
+                sections.books = text;
+            } else {
+                // No explicit sections — try to be generous: if many numbered items, keep all together
+                const items = text.split(/\n(?=\d+\.)/);
+                if (items.length <= 10) {
+                    sections.books = text; // show everything as books by default
+                    sections.movies = '';
+                } else {
+                    sections.books = items.slice(0, Math.ceil(items.length / 2)).join('\n');
+                    sections.movies = items.slice(Math.ceil(items.length / 2)).join('\n');
+                }
+            }
+            return sections;
+        }
+
+        function createItemCards(items, typeLabel) {
+            return items.map(item => {
+                // sanitize description: remove a leading "Summary" token (e.g. "Summary:") if present
+                let rawDesc = item.description || '';
+                rawDesc = rawDesc.replace(/^\s*Summary\s*[:\-–—]?\s*/i, '');
+                const descriptionLines = rawDesc.split('\n').filter(l => l.trim()).map(l => l.replace(/^[-•*]\s*/, '').replace(/^\s*Summary\s*[:\-–—]?\s*/i, '').trim());
+                // Remove lines that only represent metadata (rating, year, genre) so they appear only as badges
+                const metaLineRE = /\b(?:rating|average rating|year|published|year published|released|genre|genres)\b/i;
+                const yearOnlyRE = /^\s*\d{4}\s*$/;
+                const filteredDescriptionLines = descriptionLines.filter(l => !metaLineRE.test(l) && !yearOnlyRE.test(l));
+                // Strip any URLs from the remaining description lines (keep link in item.link for the meta button)
+                const urlRE = /https?:\/\/[^\s)]+/gi;
+                const wwwRE = /\bwww\.[^\s)]+/gi;
+                // remove common markdown link placeholders like "- [Link]()", "- [Link]", "[Link]()", or "[Link]"
+                // then drop any line that mentions the word 'link' or known sources like 'goodreads' or 'imdb'
+                const linkLineRE = /\blink\b/i;
+                const excludedSourcesRE = /\b(goodreads|imdb)\b/i;
+                const sanitizedDescriptionLines = filteredDescriptionLines.map(l => l
+                    .replace(urlRE, '')
+                    .replace(wwwRE, '')
+                    .replace(/\-?\s*\[Link\](?:\(\))?\s*[:\-–—]?/gi, '')
+                    .replace(/\-+\s*Link\s*[:\-–—]?/gi, '')
+                    .trim()
+                ).filter(l => l && !linkLineRE.test(l) && !excludedSourcesRE.test(l));
+                const descriptionHTML = sanitizedDescriptionLines.length ? `<div class="book-description">${sanitizedDescriptionLines.map(line => `<div class="book-description-item">${line}</div>`).join('')}</div>` : '';
+                return `
+                    <div class="book-card">
+                        <h3>${item.title || 'Unknown ' + (typeLabel || 'Item')}</h3>
+                        ${descriptionHTML}
+                        <div class="book-meta">
+                            ${item.rating && item.rating !== 'N/A' ? `<span>⭐ Rating: ${item.rating}</span>` : ''}
+                            ${item.year && item.year !== 'N/A' ? `<span>📅 ${item.year}</span>` : ''}
+                            ${item.genre && item.genre !== 'N/A' ? `<span>📖 ${item.genre}</span>` : ''}
+                        </div>
+                        ${item.link ? `<a href="${item.link}" target="_blank" rel="noopener noreferrer" class="book-link">Learn More →</a>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            submitButton.disabled = true;
+            submitButton.textContent = 'Searching...';
+            responseDiv.style.display = 'block';
+            responseDiv.className = '';
+            responseDiv.innerHTML = '<span class="loading"></span> Loading results...';
+            try {
+                const response = await fetch('/agent', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: promptInput.value })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    const sections = splitResponseSections(data.response);
+                    const books = parseNumberedItems(sections.books);
+                    const movies = parseNumberedItems(sections.movies);
+                    if (books.length > 0 || movies.length > 0) {
+                        responseDiv.className = 'success';
+                        const tabs = document.getElementById('resultTabs');
+                        tabs.style.display = 'flex';
+                        const booksHtml = books.length > 0 ? createItemCards(books, 'Book') : '<div class="book-card">No books found.</div>';
+                        const moviesHtml = movies.length > 0 ? createItemCards(movies, 'Movie') : '<div class="book-card">No movies found.</div>';
+                        responseDiv.innerHTML = `
+                            <div id="books-container" class="cards">${booksHtml}</div>
+                            <div id="movies-container" class="cards" style="display:none">${moviesHtml}</div>
+                        `;
+                        document.querySelectorAll('.tab').forEach(btn => {
+                            btn.onclick = (ev) => {
+                                const target = ev.currentTarget.dataset.target;
+                                document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+                                ev.currentTarget.classList.add('active');
+                                document.getElementById('books-container').style.display = (target === 'books') ? '' : 'none';
+                                document.getElementById('movies-container').style.display = (target === 'movies') ? '' : 'none';
+                            };
+                        });
+                    } else {
+                        responseDiv.className = '';
+                        responseDiv.textContent = data.response;
+                    }
+                } else {
+                    responseDiv.className = 'error';
+                    responseDiv.textContent = 'Error: ' + (data.detail || 'Unknown error');
+                }
+            } catch (error) {
+                responseDiv.className = 'error';
+                responseDiv.textContent = 'Error: ' + error.message;
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = 'Search Now';
+            }
+        });
+    </script>
+</body>
+</html>
